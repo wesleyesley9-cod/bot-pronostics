@@ -99,4 +99,4 @@ NHL_EQUIPES = {
     "new jersey": "NJD", "devils": "NJD", "new jersey devils": "NJD",
     "islanders": "NYI", "new york islanders": "NYI",
     "rangers": "NYR", "new york rangers": "NYR",
-    "ottawa": "OTT", "senato…
+    "ottawa": "OTT", "senators",
