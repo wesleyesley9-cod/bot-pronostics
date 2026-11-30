@@ -483,7 +483,9 @@ def pronostics_jour(chat_id):
                 and m["status"] in ("SCHEDULED", "TIMED")
             ]
             print(
-                f"DEBUG pronostics_jour: code={r.status_code}, "
+                f"DEBUG pronostics_jour: code={r.status_code}, date={date_du_jour}, "
+                f"message={j.get('message')}, errors={j.get('errors')}, "
+                f"cles={list(j.keys())}, "
                 f"{len(tous)} matchs bruts au total, {len(matchs)} apres filtre competitions"
             )
             break
