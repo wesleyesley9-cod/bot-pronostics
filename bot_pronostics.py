@@ -466,36 +466,31 @@ def tg_envoyer(chat_id, texte, markdown=False):
 
 def pronostics_jour(chat_id):
     date_du_jour = datetime.date.today().isoformat()
-    matchs = None
-    for tentative in range(3):
+    tous = []
+    competitions_ok = 0
+    for code in COMPETITIONS:
         try:
             r = requests.get(
-                f"{API_URL}/matches",
+                f"{API_URL}/competitions/{code}/matches",
                 headers=HEADERS,
                 params={"dateFrom": date_du_jour, "dateTo": date_du_jour},
-                timeout=20,
+                timeout=15,
             )
             j = r.json()
-            tous = j.get("matches", [])
-            matchs = [
-                m for m in tous
-                if str(m.get("competition", {}).get("id")) in COMPETITIONS_ID
-                and m["status"] in ("SCHEDULED", "TIMED")
-            ]
-            print(
-                f"DEBUG pronostics_jour: code={r.status_code}, date={date_du_jour}, "
-                f"message={j.get('message')}, errors={j.get('errors')}, "
-                f"cles={list(j.keys())}, "
-                f"{len(tous)} matchs bruts au total, {len(matchs)} apres filtre competitions"
-            )
-            break
+            trouves = j.get("matches", [])
+            tous.extend(trouves)
+            competitions_ok += 1
+            print(f"DEBUG pronostics_jour: {code} -> {len(trouves)} matchs")
         except Exception as e:
-            print(f"DEBUG pronostics_jour erreur: {e}")
-            time.sleep(5)
+            print(f"DEBUG pronostics_jour erreur sur {code}: {e}")
+        time.sleep(6)  # respecte la limite de 10 requetes/minute du plan gratuit
 
-    if matchs is None:
+    if competitions_ok == 0:
         tg_envoyer(chat_id, "⚠️ L'API de football ne répond pas pour l'instant, réessaie avec /predict un peu plus tard.")
         return
+
+    matchs = [m for m in tous if m["status"] in ("SCHEDULED", "TIMED")]
+    print(f"DEBUG pronostics_jour: total {len(tous)} matchs bruts, {len(matchs)} apres filtre statut")
 
     if not matchs:
         tg_envoyer(chat_id, "🌞 Bonjour ! Aucun match majeur aujourd'hui.")
