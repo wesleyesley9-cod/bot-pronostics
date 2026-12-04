@@ -692,6 +692,45 @@ async def fiabilite(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+async def sante(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not est_autorise(update.effective_chat.id):
+        await update.message.reply_text("⛔ Ce bot est privé.")
+        return
+
+    lignes = ["🩺 Diagnostic du bot :\n"]
+
+    try:
+        r = requests.get(f"{API_URL}/competitions/PL", headers=HEADERS, timeout=10)
+        lignes.append(f"⚽ API Foot : OK ({r.status_code})" if r.status_code == 200 else f"⚽ API Foot : erreur ({r.status_code})")
+    except Exception as e:
+        lignes.append(f"⚽ API Foot : erreur ({e})")
+
+    try:
+        r = requests.get(f"{NHL_URL}/standings/now", timeout=10)
+        lignes.append(f"🏒 API Hockey : OK ({r.status_code})" if r.status_code == 200 else f"🏒 API Hockey : erreur ({r.status_code})")
+    except Exception as e:
+        lignes.append(f"🏒 API Hockey : erreur ({e})")
+
+    if SUPABASE_URL:
+        try:
+            r = requests.get(
+                f"{SUPABASE_URL}/rest/v1/pronostics",
+                headers=sb_headers(),
+                params={"select": "id", "limit": "1"},
+                timeout=10,
+            )
+            lignes.append(f"📊 Supabase : OK ({r.status_code})" if r.status_code == 200 else f"📊 Supabase : erreur ({r.status_code})")
+        except Exception as e:
+            lignes.append(f"📊 Supabase : erreur ({e})")
+    else:
+        lignes.append("📊 Supabase : non configuré")
+
+    lignes.append(f"\n👥 Equipes foot chargées : {len(EQUIPES)}")
+    lignes.append(f"🔑 ADMIN_CHAT_ID configuré : {'oui' if ADMIN_CHAT_ID else 'non'}")
+
+    await update.message.reply_text("\n".join(lignes))
+
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
     if not est_autorise(chat_id):
@@ -721,6 +760,7 @@ if __name__ == "__main__":
     app.add_handler(CommandHandler("predict", predict))
     app.add_handler(CommandHandler("hockey", hockey))
     app.add_handler(CommandHandler("fiabilite", fiabilite))
+    app.add_handler(CommandHandler("sante", sante))
 
     print("Bot lance...")
     app.run_polling()
