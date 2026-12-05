@@ -73,6 +73,12 @@ HEURE_ENVOI_HOCKEY = datetime.time(hour=15, minute=0, tzinfo=ZoneInfo("Africa/Ab
 
 COMPETITIONS = ["PL", "BL1", "SA", "PD", "FL1", "CL", "DED", "PPL", "ELC", "BSA", "WC", "EC"]
 COMPETITIONS_ID = ["2021", "2002", "2019", "2014", "2015", "2001", "2003", "2017", "2016", "2013", "2000", "2018"]
+NOMS_COMPETITIONS = {
+    "PL": "Premier League", "BL1": "Bundesliga", "SA": "Serie A", "PD": "Liga",
+    "FL1": "Ligue 1", "CL": "Ligue des Champions", "DED": "Eredivisie",
+    "PPL": "Liga Portugal", "ELC": "Championship", "BSA": "Brasileirão",
+    "WC": "Coupe du Monde", "EC": "Euro",
+}
 EQUIPES = {}
 
 # ---------- Hockey (NHL) ----------
@@ -478,6 +484,8 @@ def pronostics_jour(chat_id):
             )
             j = r.json()
             trouves = j.get("matches", [])
+            for m in trouves:
+                m["_comp_code"] = code
             tous.extend(trouves)
             competitions_ok += 1
             print(f"DEBUG pronostics_jour: {code} -> {len(trouves)} matchs")
@@ -497,7 +505,14 @@ def pronostics_jour(chat_id):
         return
 
     tg_envoyer(chat_id, f"🌞 Bonjour ! Pronostics du jour ({len(matchs)} match{'s' if len(matchs) > 1 else ''}) :")
-    for m in matchs[:12]:
+    dernier_comp = None
+    for m in matchs:
+        code_comp = m.get("_comp_code")
+        if code_comp != dernier_comp:
+            nom_comp = NOMS_COMPETITIONS.get(code_comp, code_comp)
+            tg_envoyer(chat_id, f"🏆 {nom_comp}")
+            dernier_comp = code_comp
+
         nom_a, id_a = m["homeTeam"]["name"], m["homeTeam"]["id"]
         nom_b, id_b = m["awayTeam"]["name"], m["awayTeam"]["id"]
         try:
@@ -545,7 +560,7 @@ def pronostics_jour_hockey(chat_id):
         return
 
     tg_envoyer(chat_id, f"🏒 Pronostics hockey du jour ({len(matchs)} match{'s' if len(matchs) > 1 else ''}) :")
-    for m in matchs[:12]:
+    for m in matchs:
         try:
             code_a = m["homeTeam"]["abbrev"]
             code_b = m["awayTeam"]["abbrev"]
