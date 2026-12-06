@@ -517,7 +517,9 @@ def pronostics_jour(chat_id):
         nom_b, id_b = m["awayTeam"]["name"], m["awayTeam"]["id"]
         try:
             buts_a, enc_a, n_a = stats_equipe(id_a, domicile=True)
+            time.sleep(6)  # respecte la limite de 10 requetes/minute du plan gratuit
             buts_b, enc_b, n_b = stats_equipe(id_b, domicile=False)
+            time.sleep(6)
             p_win, p_draw, p_lose, best, lam_a, lam_b = calcul_pronostic(buts_a, enc_a, buts_b, enc_b)
             p_btts = calc_btts(lam_a, lam_b)
             enregistrer_pronostic("foot", nom_a, nom_b, id_a, id_b, p_win, p_draw, p_lose, best)
@@ -529,7 +531,6 @@ def pronostics_jour(chat_id):
             )
         except Exception:
             pass
-        time.sleep(2)
 
 
 def pronostics_jour_hockey(chat_id):
