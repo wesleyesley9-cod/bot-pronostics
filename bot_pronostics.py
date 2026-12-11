@@ -319,6 +319,13 @@ def calc_btts(lam_a, lam_b):
     return p_a_marque * p_b_marque
 
 
+def calc_over(lam_a, lam_b, seuil):
+    """Probabilite que le nombre total de buts depasse le seuil (ex: 2.5)."""
+    lam_total = lam_a + lam_b
+    p_sous_seuil = sum(poisson(lam_total, k) for k in range(0, int(seuil) + 1))
+    return 1 - p_sous_seuil
+
+
 def calc_confiance(n_a, n_b, p_win, p_draw, p_lose):
     """Retourne un score de confiance de 1 a 5 etoiles."""
     probs = sorted([p_win, p_draw, p_lose], reverse=True)
@@ -337,8 +344,17 @@ def barre(pct, taille=10):
     return "█" * plein + "░" * (taille - plein)
 
 
+def conseil(nom_a, nom_b, p_win, p_draw, p_lose, label_nul="Nul"):
+    options = {"a": (p_win, f"Victoire {nom_a}"), "n": (p_draw, label_nul), "b": (p_lose, f"Victoire {nom_b}")}
+    cle, (valeur, texte) = max(options.items(), key=lambda kv: kv[1][0])
+    if valeur < 0.40:
+        return "🤔 Match trop incertain, prudence recommandée."
+    return f"💡 Conseil : {texte} ({valeur*100:.0f}%)"
+
+
 def ticket(nom_a, nom_b, p_win, p_draw, p_lose, best, n_a, n_b, p_btts, confiance,
-           emoji="⚽", label_nul="Nul"):
+           emoji="⚽", label_nul="Nul", p_over=None, seuil_buts=2.5):
+    ligne_over = f" Plus de {seuil_buts} buts : {p_over*100:.0f}%\n" if p_over is not None else ""
     return (
         "```\n"
         "╔═══════════════════════╗\n"
@@ -350,8 +366,10 @@ def ticket(nom_a, nom_b, p_win, p_draw, p_lose, best, n_a, n_b, p_btts, confianc
         f" {nom_b[:12]:<12} {barre(p_lose)} {p_lose*100:>3.0f}%\n\n"
         f" Score probable : {best[1]} - {best[2]}\n"
         f" Les 2 équipes marquent : {p_btts*100:.0f}%\n"
+        f"{ligne_over}"
         f" Confiance : {confiance}\n"
         "───────────────────────────\n"
+        f" {conseil(nom_a, nom_b, p_win, p_draw, p_lose, label_nul)}\n"
         f" (matchs analysés : {n_a} / {n_b})\n"
         " ⚠️ Estimation statistique,\n"
         "    pas une certitude.\n"
@@ -397,10 +415,11 @@ async def predict(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         p_win, p_draw, p_lose, best, lam_a, lam_b = calcul_pronostic(buts_a, enc_a, buts_b, enc_b)
         p_btts = calc_btts(lam_a, lam_b)
+        p_over = calc_over(lam_a, lam_b, 2.5)
         confiance = calc_confiance(n_a, n_b, p_win, p_draw, p_lose)
         enregistrer_pronostic("foot", nom_a, nom_b, id_a, id_b, p_win, p_draw, p_lose, best)
         await update.message.reply_text(
-            ticket(nom_a, nom_b, p_win, p_draw, p_lose, best, n_a, n_b, p_btts, confiance),
+            ticket(nom_a, nom_b, p_win, p_draw, p_lose, best, n_a, n_b, p_btts, confiance, p_over=p_over, seuil_buts=2.5),
             parse_mode="Markdown",
         )
     except Exception as e:
@@ -443,12 +462,13 @@ async def hockey(update: Update, context: ContextTypes.DEFAULT_TYPE):
             buts_a, enc_a, buts_b, enc_b, ligue=LIGUE_MOYENNE_NHL
         )
         p_btts = calc_btts(lam_a, lam_b)
+        p_over = calc_over(lam_a, lam_b, 5.5)
         confiance = calc_confiance(n_a, n_b, p_win, p_draw, p_lose)
         enregistrer_pronostic("hockey", nom_a, nom_b, code_a, code_b, p_win, p_draw, p_lose, best)
         await update.message.reply_text(
             ticket(
                 nom_a, nom_b, p_win, p_draw, p_lose, best, n_a, n_b, p_btts, confiance,
-                emoji="🏒", label_nul="Nul (60 min)",
+                emoji="🏒", label_nul="Nul (60 min)", p_over=p_over, seuil_buts=5.5,
             ),
             parse_mode="Markdown",
         )
